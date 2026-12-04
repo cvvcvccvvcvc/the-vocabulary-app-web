@@ -39,10 +39,11 @@ the same design questions again.
 - Keep the optional empty meaning field centered across the full card width. Overlay the
   blue Translate action at its right edge, using a white sparkles icon from the app's icon
   set. On narrow screens, hide only the text label and keep a 44-pixel icon target. When
-  a meaning is typed, the action moves with the next empty field. Keep provider choice in
-  Settings, add suggestions directly to the draft, and leave Add Word as the only action
-  that saves a card. Show translation misses and failures in the existing toast with a
-  Settings action; never place error text inside the card.
+  a meaning is typed, the action moves with the next empty field. Show a separate 44-pixel
+  sparkles target at the right edge of the empty learning-language input when a meaning
+  is available. Keep the placeholder centered and the input editable while that target
+  is visible. Show translation misses and failures in the existing toast with a Settings
+  action; keep the card clear of error text.
 - In Settings, place brief explanations behind question-mark controls when the choice needs
   context. Keep language and translation hints short; show the Themes choices without a
   description. The translation maximum is a per-tap limit, not a promised count.

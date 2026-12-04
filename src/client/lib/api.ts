@@ -9,6 +9,7 @@ import type {
   ReviewTransitionResponse,
   SessionResponse,
   TelegramReminderSettings,
+  TranslationDirection,
   TranslationSuggestionsResponse,
   UserStatisticsResponse,
   UpdateWordRequest,
@@ -111,10 +112,10 @@ export const api = {
       word: (await response.json()) as VocabularyWord,
     };
   },
-  translationSuggestions: (text: string, signal?: AbortSignal) =>
+  translationSuggestions: (text: string, direction: TranslationDirection, signal?: AbortSignal) =>
     request<TranslationSuggestionsResponse>("/api/translation-suggestions", {
       method: "POST",
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, direction }),
       ...(signal === undefined ? {} : { signal }),
     }),
   updateWord: (wordId: string, input: UpdateWordRequest) =>

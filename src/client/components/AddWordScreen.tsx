@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { LanguageSettings, VocabularyWord } from "../../domain/index.js";
+import type { TranslationDirection } from "../../shared/contracts.js";
 import { api, ApiError } from "../lib/api.js";
 import { addViewportCoverage } from "../lib/addViewport.js";
 import { languageName } from "../lib/languages.js";
@@ -12,6 +13,7 @@ import {
   type MeaningDraft,
 } from "../lib/meaningDraft.js";
 import { telegramImpact, telegramNotification } from "../lib/telegram.js";
+import { Icon } from "./Icons.js";
 import { MeaningFields } from "./MeaningFields.js";
 
 interface AddWordScreenProps {
@@ -42,12 +44,15 @@ export function AddWordScreen({ settings, draft, onDraftChange, onAvailable, onV
   const cardRef = useRef<HTMLDivElement>(null);
   const { learningText, meaningDraft, comment } = draft;
   const meanings = getMeaningValues(meaningDraft);
+  const word = learningText.trim();
+  const firstMeaning = meanings[0] ?? "";
+  const canTranslateToLearning = word === "" && firstMeaning !== "";
+  const learningLanguageName = languageName(settings.learningLanguage);
   const [notice, setNotice] = useState<AddNotice | null>(null);
   const [saving, setSaving] = useState(false);
-  const [translating, setTranslating] = useState(false);
-  const translationRequest = useRef(0);
-  const translationAbort = useRef<AbortController | null>(null);
-  const valid = learningText.trim() !== "" && meanings.length > 0;
+  const [translating, setTranslating] = useState<TranslationDirection | null>(null);
+  const translationRequest = useRef<{ controller: AbortController; direction: TranslationDirection; text: string } | null>(null);
+  const valid = word !== "" && meanings.length > 0;
 
   useLayoutEffect(() => {
     const screen = screenRef.current;
@@ -120,9 +125,24 @@ export function AddWordScreen({ settings, draft, onDraftChange, onAvailable, onV
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  const cancelTranslation = useCallback(() => {
+    const request = translationRequest.current;
+    if (request === null) return;
+    translationRequest.current = null;
+    request.controller.abort();
+    setTranslating(null);
+  }, []);
+
+  useLayoutEffect(() => {
+    const request = translationRequest.current;
+    if (request?.direction === "known-to-learning" && (!canTranslateToLearning || firstMeaning !== request.text)) {
+      cancelTranslation();
+    }
+  }, [canTranslateToLearning, firstMeaning, cancelTranslation]);
+
   useEffect(() => () => {
-    translationRequest.current += 1;
-    translationAbort.current?.abort();
+    translationRequest.current?.controller.abort();
+    translationRequest.current = null;
   }, []);
 
   function dispatchMeaning(action: MeaningAction): void {
@@ -133,26 +153,26 @@ export function AddWordScreen({ settings, draft, onDraftChange, onAvailable, onV
   }
 
   function clear(): void {
-    translationRequest.current += 1;
-    translationAbort.current?.abort();
-    setTranslating(false);
+    cancelTranslation();
     setNotice(null);
     onDraftChange(emptyAddWordDraft());
   }
 
-  async function translate(): Promise<void> {
-    const text = learningText.trim();
-    if (text === "" || translating || saving || meanings.length >= MAX_MEANINGS) return;
-    const requestId = ++translationRequest.current;
+  async function translate(direction: TranslationDirection): Promise<void> {
+    const reverse = direction === "known-to-learning";
+    if (translationRequest.current !== null || saving) return;
+    if (reverse ? !canTranslateToLearning : word === "" || meanings.length >= MAX_MEANINGS) return;
+    const text = reverse ? firstMeaning : word;
     const controller = new AbortController();
-    translationAbort.current = controller;
+    const request = { controller, direction, text };
+    translationRequest.current = request;
     const timeout = window.setTimeout(() => controller.abort(), 12_000);
-    setTranslating(true);
+    setTranslating(direction);
     setNotice((current) => current?.kind === "missing" || current?.kind === "translation-error" ? null : current);
 
     try {
-      const result = await api.translationSuggestions(text, controller.signal);
-      if (requestId !== translationRequest.current) return;
+      const result = await api.translationSuggestions(text, direction, controller.signal);
+      if (translationRequest.current !== request) return;
       if (!Array.isArray(result.meanings) || !result.meanings.every((value) => typeof value === "string")) {
         throw new Error("Invalid translation response");
       }
@@ -160,20 +180,35 @@ export function AddWordScreen({ settings, draft, onDraftChange, onAvailable, onV
         setNotice({ kind: "missing", text: "No translation found" });
         return;
       }
-      dispatchMeaning({ type: "append", values: result.meanings });
+      if (reverse) {
+        const [translation] = result.meanings;
+        if (translation === undefined || translation.trim() === "" || translation.length > 300) {
+          throw new Error("Invalid learning-language translation");
+        }
+        onDraftChange((current) =>
+          current.learningText.trim() === "" && getMeaningValues(current.meaningDraft)[0] === text
+            ? { ...current, learningText: translation }
+            : current,
+        );
+      } else {
+        dispatchMeaning({ type: "append", values: result.meanings });
+      }
     } catch {
-      if (requestId === translationRequest.current) {
+      if (translationRequest.current === request) {
         setNotice({ kind: "translation-error", text: "Translation unavailable" });
       }
     } finally {
       window.clearTimeout(timeout);
-      if (translationAbort.current === controller) translationAbort.current = null;
-      if (requestId === translationRequest.current) setTranslating(false);
+      if (translationRequest.current === request) {
+        translationRequest.current = null;
+        setTranslating(null);
+      }
     }
   }
 
   async function save(): Promise<void> {
     if (!valid || saving) return;
+    cancelTranslation();
     setSaving(true);
     telegramImpact();
 
@@ -220,23 +255,35 @@ export function AddWordScreen({ settings, draft, onDraftChange, onAvailable, onV
         }}
       >
         <div className="add-card" ref={cardRef}>
-          <label className="add-field learning-field">
-            <span>{languageName(settings.learningLanguage)}</span>
-            <input
-              autoComplete="off"
-              maxLength={300}
-              placeholder="Word or phrase"
-              value={learningText}
-              onChange={(event) => {
-                const value = event.target.value;
-                translationRequest.current += 1;
-                translationAbort.current?.abort();
-                setTranslating(false);
-                setNotice((current) => current?.kind === "missing" || current?.kind === "translation-error" ? null : current);
-                onDraftChange((current) => ({ ...current, learningText: value }));
-              }}
-            />
-          </label>
+          <div className="add-field learning-field">
+            <label htmlFor="add-learning-text">{learningLanguageName}</label>
+            <div className="learning-input" data-translation={canTranslateToLearning || undefined}>
+              <input
+                id="add-learning-text"
+                autoComplete="off"
+                maxLength={300}
+                placeholder="Word or phrase"
+                value={learningText}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  cancelTranslation();
+                  setNotice((current) => current?.kind === "missing" || current?.kind === "translation-error" ? null : current);
+                  onDraftChange((current) => ({ ...current, learningText: value }));
+                }}
+              />
+              {canTranslateToLearning && (
+                <button
+                  className="meaning-control learning-translation"
+                  type="button"
+                  disabled={translating !== null || saving}
+                  aria-busy={translating === "known-to-learning"}
+                  aria-label={`Translate to ${learningLanguageName}`}
+                  title={`Translate to ${learningLanguageName}`}
+                  onClick={() => void translate("known-to-learning")}
+                ><Icon name="sparkles" /></button>
+              )}
+            </div>
+          </div>
 
           <span className="add-divider" aria-hidden="true" />
 
@@ -246,9 +293,9 @@ export function AddWordScreen({ settings, draft, onDraftChange, onAvailable, onV
             onAction={dispatchMeaning}
             variant="add"
             disabled={saving}
-            onTranslate={() => void translate()}
-            translateDisabled={learningText.trim() === "" || translating || saving}
-            translating={translating}
+            onTranslate={() => void translate("learning-to-known")}
+            translateDisabled={word === "" || translating !== null || saving}
+            translating={translating === "learning-to-known"}
           />
           <span className="add-divider" aria-hidden="true" />
 

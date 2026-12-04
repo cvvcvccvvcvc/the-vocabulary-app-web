@@ -391,6 +391,7 @@ button.titlebar-icon.active {
 }
 
 .add-field > span,
+.learning-field > label,
 .meaning-fields > legend {
   width: 100%;
   color: var(--secondary);
@@ -417,6 +418,29 @@ button.titlebar-icon.active {
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(30px, 4vw, 42px);
   font-weight: 500;
+}
+
+.learning-input {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+
+.learning-input > * {
+  grid-area: 1 / 1;
+}
+
+.learning-input[data-translation] input {
+  padding-inline: 44px;
+}
+
+.learning-input .learning-translation {
+  justify-self: end;
+  color: var(--accent);
+}
+
+.learning-translation:disabled {
+  opacity: 0.55;
 }
 
 .learning-field input::placeholder,
@@ -526,6 +550,10 @@ button.titlebar-icon.active {
 }
 
 @media (max-width: 380px) {
+  .learning-input[data-translation] input {
+    font-size: 24px;
+  }
+
   .translation-button {
     width: 44px;
     padding: 0;

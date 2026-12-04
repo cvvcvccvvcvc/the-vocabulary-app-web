@@ -70,6 +70,20 @@ describe("translation suggestions", () => {
       .toEqual([]);
   });
 
+  it("uses the reversed Yandex pair and returns one result that fits the word field", async () => {
+    const request = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({
+      "fr-de": { regular: [{ tr: [
+        { text: "x".repeat(301) }, { text: "Hund" }, { text: "Hündin" },
+      ] }] },
+    })));
+    const service = new TranslationService(request);
+
+    expect(await service.suggest("chien", {
+      ...settings, knownLanguage: "fr", learningLanguage: "de", translationMethod: "yandex",
+    }, "known-to-learning")).toEqual(["Hund"]);
+    expect(new URL(String(request.mock.calls[0]![0])).searchParams.get("dict")).toBe("fr-de");
+  });
+
   it("reports provider failures without exposing remote responses", async () => {
     const service = new TranslationService(async () => new Response("limited", { status: 429 }));
     await expect(service.suggest("bank", settings)).rejects.toBeInstanceOf(TranslationProviderError);

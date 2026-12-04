@@ -337,9 +337,9 @@ export async function buildServer(config: ServerConfig): Promise<BuiltServer> {
   }, async (request, reply) => {
     const user = requireUser(request, reply, repository);
     if (user === null) return;
-    const { text } = translationSuggestionsSchema.parse(request.body);
+    const { text, direction } = translationSuggestionsSchema.parse(request.body);
     try {
-      return { meanings: await translationService.suggest(text, repository.settings(user.id)) };
+      return { meanings: await translationService.suggest(text, repository.settings(user.id), direction) };
     } catch (error) {
       if (error instanceof TranslationProviderError) {
         return reply.status(502).send({ error: { code: "translation_unavailable", message: error.message } });

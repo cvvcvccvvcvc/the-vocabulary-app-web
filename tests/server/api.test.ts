@@ -722,7 +722,7 @@ describe("Vocabulary API", () => {
     expect(badPatch.statusCode).toBe(400);
   });
 
-  it("requires login for translation and returns one Google suggestion without saving a word", async () => {
+  it("requires login for translation and serves both directions without saving a word", async () => {
     const anonymous = await server.app.inject({
       method: "POST",
       url: "/api/translation-suggestions",
@@ -730,7 +730,9 @@ describe("Vocabulary API", () => {
     });
     expect(anonymous.statusCode).toBe(401);
 
-    const googleFetch = vi.fn(async () => new Response('[[["банк","bank"]],null,"en"]', { status: 200 }));
+    const googleFetch = vi.fn<typeof fetch>(
+      async () => new Response('[[["банк","bank"]],null,"en"]', { status: 200 }),
+    );
     vi.stubGlobal("fetch", googleFetch);
     const googleServer = await buildServer(config);
     try {
@@ -756,6 +758,35 @@ describe("Vocabulary API", () => {
       expect(response.statusCode).toBe(200);
       expect(response.json()).toEqual({ meanings: ["банк"] });
       expect(googleFetch).toHaveBeenCalledOnce();
+
+      googleFetch.mockResolvedValueOnce(new Response(JSON.stringify([
+        [["bank", "банк"]], [["noun", [], [["bench", [], null, 0.5]]]],
+      ])));
+      const reverse = await googleServer.app.inject({
+        method: "POST",
+        url: "/api/translation-suggestions",
+        headers: { cookie: googleCookie },
+        payload: { text: "банк ".repeat(110), direction: "known-to-learning" },
+      });
+      expect(reverse.statusCode).toBe(200);
+      expect(reverse.json()).toEqual({ meanings: ["bank"] });
+      const url = new URL(String(googleFetch.mock.calls[1]![0]));
+      expect(url.searchParams.get("sl")).toBe("ru");
+      expect(url.searchParams.get("tl")).toBe("en");
+      expect(url.searchParams.get("q")).toBe("банк ".repeat(110).trim());
+
+      for (const payload of [
+        { text: "x".repeat(301) },
+        { text: "я".repeat(601), direction: "known-to-learning" },
+        { text: "bank", direction: "invalid" },
+      ]) {
+        const invalid = await googleServer.app.inject({
+          method: "POST", url: "/api/translation-suggestions", headers: { cookie: googleCookie }, payload,
+        });
+        expect(invalid.statusCode).toBe(400);
+      }
+      expect(googleFetch).toHaveBeenCalledTimes(2);
+
       googleFetch.mockResolvedValueOnce(new Response("limited", { status: 429 }));
       const failed = await googleServer.app.inject({
         method: "POST",

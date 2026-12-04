@@ -1,11 +1,13 @@
 import { z } from "zod";
 
 const trimmedText = (maximum: number) => z.string().trim().min(1).max(maximum);
+const learningText = trimmedText(300);
+const meaningText = trimmedText(600);
 
 export const wordContentSchema = z
   .object({
-    learningText: trimmedText(300),
-    meanings: z.array(trimmedText(600)).min(1).max(8),
+    learningText,
+    meanings: z.array(meaningText).min(1).max(8),
     comment: z.string().trim().max(12_000).default(""),
   })
   .superRefine((value, context) => {
@@ -95,6 +97,7 @@ export const settingsSchema = settingsInputSchema
 
 export const settingsPatchSchema = settingsInputSchema.partial();
 
-export const translationSuggestionsSchema = z.object({
-  text: trimmedText(300),
-});
+export const translationSuggestionsSchema = z.union([
+  z.object({ text: learningText, direction: z.literal("learning-to-known").default("learning-to-known") }),
+  z.object({ text: meaningText, direction: z.literal("known-to-learning") }),
+]);

@@ -21,11 +21,14 @@ src/client  -> src/shared <- src/server
 - `shared` owns JSON transport contracts only.
 
 Translation suggestions use an authenticated server endpoint. The server reads the user's
-saved language pair, method, and maximum, then returns up to eight plain meanings without changing
-cards. Google uses its unofficial translation response, including dictionary alternatives.
+saved language pair and method, then orders that pair according to the requested direction.
+The default learning-to-known direction uses the saved suggestion maximum. The
+known-to-learning direction returns at most one result that fits the word field.
+Google uses its unofficial translation response, including dictionary alternatives.
 Yandex uses the dictionary response served to its web translator. Both are fetched on demand
-without server-side browser automation or local dictionary files. The client
-appends distinct suggestions to the existing meaning draft, within its eight-meaning limit.
+without server-side browser automation or local dictionary files. Requests never save
+cards. The client discards a pending reverse result if the first meaning changes or the
+learning-language field receives manual input.
 Settings reads the current profile when opened or brought back to the foreground so a
 second tab's saved changes do not remain visible as the selected values. Individual
 settings changes are merged with the current server profile so an older tab cannot
