@@ -1,14 +1,15 @@
 import type { LanguageSettings } from "../domain/models.js";
+import type { TranslationDirection } from "../shared/contracts.js";
 
 export class TranslationProviderError extends Error {}
 
-function uniqueMeanings(values: readonly string[], maximum: number): string[] {
+function uniqueTranslations(values: readonly string[], maximum: number, maxLength: number): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const value of values) {
     const meaning = value.trim().normalize("NFKC");
     const key = meaning.toLocaleLowerCase();
-    if (meaning.length === 0 || meaning.length > 600 || seen.has(key)) continue;
+    if (meaning.length === 0 || meaning.length > maxLength || seen.has(key)) continue;
     seen.add(key);
     result.push(meaning);
     if (result.length === maximum) break;
@@ -16,7 +17,7 @@ function uniqueMeanings(values: readonly string[], maximum: number): string[] {
   return result;
 }
 
-function googleMeanings(body: unknown, maximum: number): string[] {
+function googleTranslations(body: unknown): string[] {
   if (!Array.isArray(body) || !Array.isArray(body[0])) throw new Error("Invalid Google response");
   const translated = body[0]
     .map((part: unknown) => Array.isArray(part) && typeof part[0] === "string" ? part[0] : "")
@@ -33,10 +34,10 @@ function googleMeanings(body: unknown, maximum: number): string[] {
       }
     }
   }
-  return uniqueMeanings([translated, ...alternatives], maximum);
+  return [translated, ...alternatives];
 }
 
-function yandexMeanings(body: unknown, pair: string, maximum: number): string[] {
+function yandexTranslations(body: unknown, pair: string): string[] {
   if (body === null || typeof body !== "object") throw new Error("Invalid Yandex response");
   const section = (body as Record<string, unknown>)[pair];
   if (section === null || typeof section !== "object") return [];
@@ -54,29 +55,37 @@ function yandexMeanings(body: unknown, pair: string, maximum: number): string[] 
       }
     }
   }
-  return uniqueMeanings(translations, maximum);
+  return translations;
 }
 
 export class TranslationService {
   constructor(private readonly request: typeof fetch = fetch) {}
 
-  async suggest(text: string, settings: LanguageSettings): Promise<string[]> {
-    const source = settings.learningLanguage;
-    const target = settings.knownLanguage;
-    const maximum = settings.translationMaxMeanings;
+  async suggest(
+    text: string,
+    settings: LanguageSettings,
+    direction: TranslationDirection = "learning-to-known",
+  ): Promise<string[]> {
+    const reverse = direction === "known-to-learning";
+    const source = reverse ? settings.knownLanguage : settings.learningLanguage;
+    const target = reverse ? settings.learningLanguage : settings.knownLanguage;
+    const maximum = reverse ? 1 : settings.translationMaxMeanings;
+    const maxLength = reverse ? 300 : 600;
+    let translations: string[];
     if (settings.translationMethod === "yandex") {
       const pair = `${source}-${target}`;
       const url = new URL("https://dictionary.yandex.net/dicservice.json/lookupMultiple");
       url.search = new URLSearchParams({ text, dict: pair }).toString();
-      return this.suggestFrom(url, (body) => yandexMeanings(body, pair, maximum), "Yandex");
+      translations = await this.suggestFrom(url, (body) => yandexTranslations(body, pair), "Yandex");
+    } else {
+      const url = new URL("https://translate.googleapis.com/translate_a/single");
+      url.search = new URLSearchParams([
+        ["client", "dict-chrome-ex"], ["sl", source], ["tl", target],
+        ["dt", "t"], ["dt", "bd"], ["q", text],
+      ]).toString();
+      translations = await this.suggestFrom(url, googleTranslations, "Google");
     }
-
-    const url = new URL("https://translate.googleapis.com/translate_a/single");
-    url.search = new URLSearchParams([
-      ["client", "dict-chrome-ex"], ["sl", source], ["tl", target],
-      ["dt", "t"], ["dt", "bd"], ["q", text],
-    ]).toString();
-    return this.suggestFrom(url, (body) => googleMeanings(body, maximum), "Google");
+    return uniqueTranslations(translations, maximum, maxLength);
   }
 
   private async suggestFrom(url: URL, parse: (body: unknown) => string[], provider: string): Promise<string[]> {

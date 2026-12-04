@@ -27,11 +27,16 @@ Validation is proportional to the affected layer:
   close above the keyboard. The bottom navigation should disappear during touch input and
   return after the keyboard closes; at a narrow desktop width, it stays visible.
 - Translation checks cover per-user method persistence, authentication, Google and Yandex
-  response parsing, deduplication and the selected one-to-eight-result cap, and appending
-  suggestions without creating a card. Manually check Translate at phone and desktop widths,
-  with existing meanings and after changing the source word during a pending request.
-  Check the centered empty field and full/icon-only button across phone widths, and verify
-  a missing or failed translation shows a toast that opens Settings without changing the draft.
+  response parsing, deduplication, direction and length validation, the selected
+  one-to-eight-result cap, and suggestions without creating a card. At phone and desktop
+  widths, check that the sparkles button follows the empty meaning and appends suggestions. Check
+  that typing a meaning first reveals sparkles beside the empty word, fills it from the
+  first meaning, and leaves entered meanings intact. During pending requests change
+  the source, reorder the first meaning during reverse translation, or type the word
+  manually. Late responses should leave the edited draft as entered.
+  Check that both buttons use the same icon and 44-pixel target and leave the fields
+  centered across phone widths. Verify a missing or failed translation shows a toast
+  that opens Settings without changing the draft.
   With two tabs, change the maximum in one and return to Settings in the other; it must
   show the server's current value before another edit. Changing the theme from a stale
   tab must preserve the latest translation method and maximum.

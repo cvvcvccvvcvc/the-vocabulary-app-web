@@ -36,13 +36,11 @@ the same design questions again.
   viewport resizes. After focus leaves, retain keyboard coverage until the visible viewport
   recovers; focus can change before the keyboard closes. Keep the navigation visible in a
   narrow desktop window. Do not add a timed transition that can lag behind the keyboard.
-- Keep the optional empty meaning field centered across the full card width. Overlay the
-  blue Translate action at its right edge, using a white sparkles icon from the app's icon
-  set. On narrow screens, hide only the text label and keep a 44-pixel icon target. When
-  a meaning is typed, the action moves with the next empty field. Keep provider choice in
-  Settings, add suggestions directly to the draft, and leave Add Word as the only action
-  that saves a card. Show translation misses and failures in the existing toast with a
-  Settings action; never place error text inside the card.
+- Use the same blue sparkles icon and 44-pixel button for both translation directions in
+  Add Word. Place each button to the right of its destination field and label it with the
+  destination language for assistive technology. The meaning-side button follows the
+  next empty meaning. Keep field text centered and editable. Show translation misses
+  and failures in the existing toast with a Settings action.
 - In Settings, place brief explanations behind question-mark controls when the choice needs
   context. Keep language and translation hints short; show the Themes choices without a
   description. The translation maximum is a per-tap limit, not a promised count.
@@ -207,13 +205,19 @@ the same design questions again.
 
 ## Progress screen
 
-The screen answers three related questions and intentionally adds no general collection
-dashboard:
+The screen presents three groups and intentionally adds no general collection dashboard:
 
 1. Am I maintaining the habit? — the exact current streak.
-2. How often am I practicing words? — a 12-week calendar of answer volume.
-3. How consistently am I growing the material I study? — the same calendar switched to
+2. How many words are in my vocabulary now? — the current saved-word count in one muted
+   text line, separate from the streak.
+3. How active have I been? — a 12-week calendar of answer volume that can switch to
    addition volume.
+
+On mobile, the three groups use the same modest vertical gap. The vocabulary line has no
+icon, emphasized number, card, or divider. The activity section starts after that same gap,
+with no additional top padding. Short screens scroll without shrinking text or chart cells.
+The current vocabulary count excludes deleted words; unlike `Words added`, it is not a
+historical total.
 
 One calendar with two explicit modes makes the two behaviors comparable without asking a
 phone-width screen to support two simultaneous charts. The current local calendar week and

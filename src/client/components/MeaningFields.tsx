@@ -10,6 +10,7 @@ import {
 import { acquireTelegramVerticalSwipeLock } from "../lib/telegram.js";
 import { trackPointerGesture } from "../lib/pointerGesture.js";
 import { Icon } from "./Icons.js";
+import { TranslationButton } from "./TranslationButton.js";
 
 const DRAG_START_DISTANCE = 6;
 const AUTO_SCROLL_EDGE = 44;
@@ -70,7 +71,9 @@ function scrollBounds(scroller: HTMLElement): { top: number; bottom: number } {
   return { top: Math.max(visibleTop, bounds.top), bottom: Math.min(visibleBottom, bounds.bottom) };
 }
 
-export function MeaningFields({ label, rows, onAction, variant, disabled, onTranslate, translateDisabled, translating }: MeaningFieldsProps) {
+export function MeaningFields({
+  label, rows, onAction, variant, disabled, onTranslate, translateDisabled = false, translating = false,
+}: MeaningFieldsProps) {
   const fieldset = useRef<HTMLFieldSetElement>(null);
   const rowElements = useRef(new Map<number, HTMLDivElement>());
   const composing = useRef<number | null>(null);
@@ -325,7 +328,7 @@ export function MeaningFields({ label, rows, onAction, variant, disabled, onTran
             <div
               key={row.id}
               ref={(element) => { if (element === null) rowElements.current.delete(row.id); else rowElements.current.set(row.id, element); }}
-              className={`meaning-row${translateRow ? " translation-row" : ""}${dragging ? " dragging" : ""}${dropping ? " drop-settling" : ""}${drop?.id === row.id ? " drop-lifted" : ""}${dropping && drop?.active === true ? " drop-settling-active" : ""}`}
+              className={`meaning-row${dragging ? " dragging" : ""}${dropping ? " drop-settling" : ""}${drop?.id === row.id ? " drop-lifted" : ""}${dropping && drop?.active === true ? " drop-settling-active" : ""}`}
               style={preview !== null
                 ? { transform: `translateY(${dragging ? preview.offset : shift}px)` }
                 : dropping ? { transform: `translateY(${dropOffset}px)` } : undefined}
@@ -335,7 +338,7 @@ export function MeaningFields({ label, rows, onAction, variant, disabled, onTran
                 }
               }}
             >
-              {!translateRow && <div className="meaning-control-slot">
+              <div className="meaning-control-slot">
                 {populated && filled.length > 1 && (
                   <span
                     className="meaning-control meaning-reorder"
@@ -345,7 +348,7 @@ export function MeaningFields({ label, rows, onAction, variant, disabled, onTran
                     <Icon name="grip" />
                   </span>
                 )}
-              </div>}
+              </div>
               <input
                 data-meaning-id={row.id}
                 aria-label={`Meaning ${index + 1}`}
@@ -365,14 +368,12 @@ export function MeaningFields({ label, rows, onAction, variant, disabled, onTran
               />
               <div className="meaning-control-slot">
                 {translateRow ? (
-                  <button
-                    className="translation-button"
-                    type="button"
+                  <TranslationButton
+                    language={label}
                     disabled={translateDisabled}
-                    aria-busy={translating}
-                    aria-label={translating ? "Translating" : "Translate"}
+                    busy={translating}
                     onClick={onTranslate}
-                  ><Icon name="sparkles" /><span className="translation-button-label">Translate</span></button>
+                  />
                 ) : populated && (
                   <button
                     className="meaning-control meaning-remove"

@@ -39,6 +39,8 @@ export interface CreateWordRequest {
   comment: string;
 }
 
+export type TranslationDirection = "learning-to-known" | "known-to-learning";
+
 export interface TranslationSuggestionsResponse {
   meanings: string[];
 }
