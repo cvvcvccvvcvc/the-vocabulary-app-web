@@ -18,7 +18,7 @@ The Vocabulary App is a server-backed vocabulary trainer for browsers and Telegr
   language, ordered known-language meanings, then the optional comment. Multiple meanings
   are individually numbered there; a single meaning is not.
 - One word is one card with one learning-language value and one to eight ordered known-language meanings.
-- Add Word offers Translate beside the optional empty meaning field. It appends up to
+- Add Word offers a translation button beside the optional empty meaning field. It appends up to
   the selected maximum of one to eight distinct suggestions for the learning-language
   text and preserves entered meanings. When the learning-language field is empty and
   at least one meaning is filled, its sparkles button translates the first filled

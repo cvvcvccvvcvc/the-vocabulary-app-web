@@ -13,8 +13,8 @@ import {
   type MeaningDraft,
 } from "../lib/meaningDraft.js";
 import { telegramImpact, telegramNotification } from "../lib/telegram.js";
-import { Icon } from "./Icons.js";
 import { MeaningFields } from "./MeaningFields.js";
+import { TranslationButton } from "./TranslationButton.js";
 
 interface AddWordScreenProps {
   settings: LanguageSettings;
@@ -272,15 +272,12 @@ export function AddWordScreen({ settings, draft, onDraftChange, onAvailable, onV
                 }}
               />
               {canTranslateToLearning && (
-                <button
-                  className="meaning-control learning-translation"
-                  type="button"
+                <TranslationButton
+                  language={learningLanguageName}
                   disabled={translating !== null || saving}
-                  aria-busy={translating === "known-to-learning"}
-                  aria-label={`Translate to ${learningLanguageName}`}
-                  title={`Translate to ${learningLanguageName}`}
+                  busy={translating === "known-to-learning"}
                   onClick={() => void translate("known-to-learning")}
-                ><Icon name="sparkles" /></button>
+                />
               )}
             </div>
           </div>

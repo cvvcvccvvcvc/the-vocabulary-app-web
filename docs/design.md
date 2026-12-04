@@ -36,14 +36,11 @@ the same design questions again.
   viewport resizes. After focus leaves, retain keyboard coverage until the visible viewport
   recovers; focus can change before the keyboard closes. Keep the navigation visible in a
   narrow desktop window. Do not add a timed transition that can lag behind the keyboard.
-- Keep the optional empty meaning field centered across the full card width. Overlay the
-  blue Translate action at its right edge, using a white sparkles icon from the app's icon
-  set. On narrow screens, hide only the text label and keep a 44-pixel icon target. When
-  a meaning is typed, the action moves with the next empty field. Show a separate 44-pixel
-  sparkles target at the right edge of the empty learning-language input when a meaning
-  is available. Keep the placeholder centered and the input editable while that target
-  is visible. Show translation misses and failures in the existing toast with a Settings
-  action; keep the card clear of error text.
+- Use the same blue sparkles icon and 44-pixel button for both translation directions in
+  Add Word. Place each button to the right of its destination field and label it with the
+  destination language for assistive technology. The meaning-side button follows the
+  next empty meaning. Keep field text centered and editable. Show translation misses
+  and failures in the existing toast with a Settings action.
 - In Settings, place brief explanations behind question-mark controls when the choice needs
   context. Keep language and translation hints short; show the Themes choices without a
   description. The translation maximum is a per-tap limit, not a promised count.
